@@ -68,6 +68,6 @@ src/
 schema.sql            # intended Postgres schema + RLS policies for Supabase
 ## Roadmap ideas
 
-- [ ] Wire `AuthContext` and `storage.ts` to real Supabase auth + tables
-- [ ] Multi-clinician support with proper data isolation
-- [ ] Export visit history / dose history as PDF
+- Wire `AuthContext` and `storage.ts` to real Supabase auth + tables
+- Multi-clinician support with proper data isolation
+- Export visit history / dose history as PDF
