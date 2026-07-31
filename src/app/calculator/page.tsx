@@ -66,7 +66,7 @@ export default function CalculatorPage() {
   const [showPrescription, setShowPrescription] = useState(false);
 
   // Patient selector state
-  const [patients, setPatients] = useState<{ id: string; name: string; age: number | null; email: string; phone: string; etiology: string | null }[]>(() => getAllPatients());
+  const [patients, setPatients] = useState<{ id: string; name: string; age: number | null; email: string; phone: string; etiology: string | null }[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string>("");
   const [showNewPatientForm, setShowNewPatientForm] = useState(false);
   const [newPatientName, setNewPatientName] = useState("");
@@ -83,6 +83,11 @@ export default function CalculatorPage() {
   const [savingVisit, setSavingVisit] = useState(false);
   const [visitSaved, setVisitSaved] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Load patients from Supabase on mount
+  useEffect(() => {
+    getAllPatients().then(setPatients);
+  }, []);
 
   // Filter patients based on search input
   const filteredPatients = useMemo(() => {
@@ -102,19 +107,25 @@ export default function CalculatorPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Add new patient to localStorage
+  // Add new patient to Supabase
   const handleAddPatient = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!newPatientName.trim()) return;
 
-    const data = addPatient(
+    const data = await addPatient(
       newPatientName.trim(),
       newPatientAge ? parseInt(newPatientAge) : null,
       newPatientEtiology,
       newPatientEmail.trim(),
       newPatientPhone.trim()
     );
+
+    if (!data) {
+      setSaveMessage({ type: "error", text: "Failed to add patient." });
+      setTimeout(() => setSaveMessage(null), 4000);
+      return;
+    }
 
     // Add to local state and select the new patient
     setPatients((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
@@ -138,7 +149,7 @@ export default function CalculatorPage() {
   };
 
   // Handle patient selection
-  // Save visit to localStorage
+  // Save visit to Supabase
   const handleSaveVisit = async () => {
     if (!selectedPatientId || !result) return;
 
@@ -158,7 +169,7 @@ export default function CalculatorPage() {
     recheckDate.setDate(recheckDate.getDate() + result.recheckWeeks * 7);
 
     try {
-      addVisit({
+      const saved = await addVisit({
         patient_id: selectedPatientId,
         tsh: parseFloat(tsh),
         ft4: ft4 !== "" ? parseFloat(ft4) : null,
@@ -171,6 +182,8 @@ export default function CalculatorPage() {
         weight_gain: weightGain,
         notes: notes || null,
       });
+
+      if (!saved) throw new Error("Failed to save");
 
       setVisitSaved(true);
       setSaveMessage({ type: "success", text: `Visit saved for ${patientName}.` });
@@ -318,12 +331,14 @@ export default function CalculatorPage() {
       if (existingPatient) {
         setSelectedPatientId(existingPatient.id);
       } else {
-        const newPatient = addPatient(trimmedName, parsedAge || null, etiology);
+        const newPatient = await addPatient(trimmedName, parsedAge || null, etiology);
 
-        setPatients((prev) => [...prev, newPatient].sort((a, b) => a.name.localeCompare(b.name)));
-        setSelectedPatientId(newPatient.id);
-        setSaveMessage({ type: "success", text: `New patient "${trimmedName}" added to repository.` });
-        setTimeout(() => setSaveMessage(null), 4000);
+        if (newPatient) {
+          setPatients((prev) => [...prev, newPatient].sort((a, b) => a.name.localeCompare(b.name)));
+          setSelectedPatientId(newPatient.id);
+          setSaveMessage({ type: "success", text: `New patient "${trimmedName}" added to repository.` });
+          setTimeout(() => setSaveMessage(null), 4000);
+        }
       }
     }
 

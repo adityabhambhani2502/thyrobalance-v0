@@ -241,8 +241,8 @@ export default function PatientDetailPage() {
   };
 
   useEffect(() => {
-    const fetchData = () => {
-      const patientData = getPatient(patientId);
+    const fetchData = async () => {
+      const patientData = await getPatient(patientId);
 
       if (!patientData) {
         setError("Failed to load patient details.");
@@ -251,7 +251,7 @@ export default function PatientDetailPage() {
       }
 
       setPatient(patientData);
-      const visitsData = getVisitsForPatient(patientId);
+      const visitsData = await getVisitsForPatient(patientId);
       setVisits(visitsData);
       setLoading(false);
     };

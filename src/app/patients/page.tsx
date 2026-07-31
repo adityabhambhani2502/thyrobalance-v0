@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { getAllPatients, Patient } from "@/lib/storage";
@@ -17,28 +17,32 @@ function formatEtiology(etiology: string | null): string {
 }
 
 export default function PatientsPage() {
-  const [patients] = useState<Patient[]>(() => getAllPatients());
-  const [error] = useState<string | null>(null);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getAllPatients().then((data) => {
+      setPatients(data);
+      setLoading(false);
+    });
+  }, []);
 
   return (
     <ProtectedRoute>
       <div className="flex flex-1 flex-col min-h-0">
         <div className="flex flex-1 justify-center px-4 py-8">
           <div className="w-full max-w-[720px]">
-            {/* Error Message */}
-            {error && (
-              <div className="mb-4 rounded-lg bg-[rgba(239,68,68,0.15)] border border-[#ef4444] px-5 py-3 text-center text-[0.9rem] font-medium text-[#fca5a5]">
-                ✗ {error}
-              </div>
-            )}
-
             {/* Patients Card */}
             <div className="rounded-xl bg-card p-7 shadow-[0_1px_3px_rgba(0,0,0,0.3),0_4px_16px_rgba(0,0,0,0.15)]">
               <h2 className="mb-5 border-b-2 border-border pb-2 text-[1.05rem] font-semibold text-text-primary">
                 Patients
               </h2>
 
-              {patients.length === 0 ? (
+              {loading ? (
+                <div className="py-8 text-center text-[0.9rem] text-text-muted">
+                  Loading patients...
+                </div>
+              ) : patients.length === 0 ? (
                 <div className="py-8 text-center">
                   <div className="text-[0.95rem] text-text-secondary mb-2">
                     No patients yet

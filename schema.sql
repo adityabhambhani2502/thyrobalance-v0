@@ -9,6 +9,8 @@ create table patients (
   clinician_id uuid references auth.users(id) not null,
   name        text not null,
   age         integer,
+  email       text default '',
+  phone       text default '',
   etiology    text, -- 'hashimoto', 'post_thyroidectomy', 'post_rai', 'other'
   created_at  timestamptz default now()
 );

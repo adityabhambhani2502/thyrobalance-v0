@@ -1,5 +1,7 @@
 "use client";
 
+import { supabase } from "@/lib/supabaseClient";
+
 export interface Patient {
   id: string;
   name: string;
@@ -26,69 +28,67 @@ export interface Visit {
   created_at: string;
 }
 
-const PATIENTS_KEY = "thyrobalance_patients";
-const VISITS_KEY = "thyrobalance_visits";
-
-function getFromStorage<T>(key: string): T[] {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(localStorage.getItem(key) || "[]");
-  } catch {
-    return [];
-  }
+export async function getAllPatients(): Promise<Patient[]> {
+  const { data, error } = await supabase
+    .from("patients")
+    .select("*")
+    .order("name", { ascending: true });
+  if (error || !data) return [];
+  return data;
 }
 
-function saveToStorage<T>(key: string, data: T[]) {
-  localStorage.setItem(key, JSON.stringify(data));
+export async function getPatient(id: string): Promise<Patient | null> {
+  const { data, error } = await supabase
+    .from("patients")
+    .select("*")
+    .eq("id", id)
+    .single();
+  if (error || !data) return null;
+  return data;
 }
 
-export function getAllPatients(): Patient[] {
-  return getFromStorage<Patient>(PATIENTS_KEY).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
-}
-
-export function getPatient(id: string): Patient | null {
-  const patients = getFromStorage<Patient>(PATIENTS_KEY);
-  return patients.find((p) => p.id === id) || null;
-}
-
-export function addPatient(
+export async function addPatient(
   name: string,
   age: number | null,
   etiology: string | null,
   email: string = "",
   phone: string = ""
-): Patient {
-  const patients = getFromStorage<Patient>(PATIENTS_KEY);
-  const newPatient: Patient = {
-    id: "pat_" + Date.now(),
-    name,
-    age,
-    email,
-    phone,
-    etiology,
-    created_at: new Date().toISOString(),
-  };
-  patients.push(newPatient);
-  saveToStorage(PATIENTS_KEY, patients);
-  return newPatient;
+): Promise<Patient | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const { data, error } = await supabase
+    .from("patients")
+    .insert({
+      name,
+      age,
+      etiology,
+      email,
+      phone,
+      clinician_id: user.id,
+    })
+    .select()
+    .single();
+  if (error || !data) return null;
+  return data;
 }
 
-export function getVisitsForPatient(patientId: string): Visit[] {
-  return getFromStorage<Visit>(VISITS_KEY)
-    .filter((v) => v.patient_id === patientId)
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+export async function getVisitsForPatient(patientId: string): Promise<Visit[]> {
+  const { data, error } = await supabase
+    .from("visits")
+    .select("*")
+    .eq("patient_id", patientId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data;
 }
 
-export function addVisit(visit: Omit<Visit, "id" | "created_at">): Visit {
-  const visits = getFromStorage<Visit>(VISITS_KEY);
-  const newVisit: Visit = {
-    ...visit,
-    id: "vis_" + Date.now(),
-    created_at: new Date().toISOString(),
-  };
-  visits.push(newVisit);
-  saveToStorage(VISITS_KEY, visits);
-  return newVisit;
+export async function addVisit(visit: Omit<Visit, "id" | "created_at">): Promise<Visit | null> {
+  const { data, error } = await supabase
+    .from("visits")
+    .insert(visit)
+    .select()
+    .single();
+  if (error || !data) return null;
+  return data;
 }
