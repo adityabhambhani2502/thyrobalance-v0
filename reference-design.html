@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thyroid Dosage Recommendation System</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+      background: #0f0418;
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .view { display: none; animation: fadeIn 0.4s ease; }
+    .view.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ========== SPLASH ========== */
+    #splash {
+      flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0418 0%, #2e1065 50%, #1a0520 100%);
+      padding: 2rem; text-align: center;
+    }
+    #splash .logo { width: 120px; height: 120px; margin-bottom: 1.5rem; animation: pulse 2.5s ease-in-out infinite; }
+    #splash .logo svg { width: 100%; height: 100%; }
+    #splash h1 { font-size: 2.5rem; font-weight: 700; color: #f1f5f9; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+    #splash .tagline { font-size: 1.1rem; color: rgba(255,255,255,0.6); max-width: 480px; line-height: 1.6; margin-bottom: 2.5rem; }
+    #splash .btn-start {
+      padding: 1rem 3rem; font-size: 1.1rem; font-weight: 600; color: #0f0418;
+      background: #f1f5f9; border: none; border-radius: 50px; cursor: pointer;
+      transition: all 0.25s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    #splash .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); background: #fff; }
+    #splash .btn-start:active { transform: translateY(0); }
+    #splash .footer-note { margin-top: 3rem; font-size: 0.8rem; color: rgba(255,255,255,0.25); }
+
+    /* ========== AUTH ========== */
+    #auth {
+      flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0418 0%, #2e1065 100%);
+      padding: 2rem;
+    }
+    .auth-card {
+      background: #1a0a2e; border-radius: 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+      padding: 2.5rem; width: 100%; max-width: 420px; animation: slideUp 0.5s ease; position: relative;
+    }
+    .auth-back {
+      position: absolute; top: 1rem; left: 1rem; background: none; border: none;
+      color: #64748b; font-size: 0.85rem; cursor: pointer; padding: 0.4rem 0.6rem;
+      border-radius: 6px; transition: all 0.2s; display: flex; align-items: center; gap: 0.3rem;
+    }
+    .auth-back:hover { color: #a78bfa; background: rgba(139,92,246,0.08); }
+    .auth-card .mini-logo { display: flex; align-items: center; gap: 0.5rem; justify-content: center; margin-bottom: 1.5rem; margin-top: 0.5rem; }
+    .auth-card .mini-logo svg { width: 36px; height: 36px; }
+    .auth-card .mini-logo span { font-size: 1.2rem; font-weight: 700; color: #a78bfa; }
+    .auth-tabs { display: flex; margin-bottom: 1.5rem; border-bottom: 2px solid #1f0d38; }
+    .auth-tabs button {
+      flex: 1; padding: 0.75rem; background: none; border: none; font-size: 0.95rem;
+      font-weight: 600; color: #64748b; cursor: pointer; transition: color 0.2s, border-color 0.2s;
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+    }
+    .auth-tabs button.active { color: #a78bfa; border-bottom-color: #a78bfa; }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    .auth-form .form-group { margin-bottom: 1.25rem; }
+    .auth-form .form-group label { display: block; font-size: 0.85rem; font-weight: 500; color: #94a3b8; margin-bottom: 0.35rem; }
+    .auth-form .form-group input {
+      width: 100%; padding: 0.7rem 0.85rem; border: 1.5px solid #1f0d38; border-radius: 8px;
+      font-size: 0.95rem; background: #0f0418; color: #e2e8f0; transition: border-color 0.2s;
+    }
+    .auth-form .form-group input::placeholder { color: #475569; }
+    .auth-form .form-group input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.2); }
+    .auth-form .btn-submit { width: 100%; padding: 0.75rem; background: #8b5cf6; color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .auth-form .btn-submit:hover { background: #7c3aed; }
+    .auth-form .btn-demo {
+      display: block; width: 100%; padding: 0.65rem; margin-top: 0.75rem;
+      background: transparent; color: #94a3b8; border: 1.5px dashed #1f0d38;
+      border-radius: 8px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+    }
+    .auth-form .btn-demo:hover { border-color: #a78bfa; color: #a78bfa; background: rgba(139,92,246,0.06); }
+    .auth-form .auth-error { color: #f87171; font-size: 0.85rem; margin-top: 0.75rem; text-align: center; display: none; }
+    .auth-form .auth-success { color: #4ade80; font-size: 0.85rem; margin-top: 0.75rem; text-align: center; display: none; }
+
+    /* ========== CALCULATOR ========== */
+    #calculator { flex-direction: column; min-height: 100vh; }
+    .calc-header {
+      background: #1a0a2e; border-bottom: 1px solid #1f0d38;
+      padding: 0.75rem 2rem; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 10;
+    }
+    .calc-header .brand { display: flex; align-items: center; gap: 0.5rem; }
+    .calc-header .brand svg { width: 28px; height: 28px; }
+    .calc-header .brand span { font-weight: 700; font-size: 1rem; color: #a78bfa; }
+    .calc-header .user-info { display: flex; align-items: center; gap: 1rem; }
+    .calc-header .user-info .username { font-size: 0.9rem; color: #94a3b8; }
+    .calc-header .user-info .user-avatar { width: 34px; height: 34px; border-radius: 50%; background: #8b5cf6; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.85rem; }
+    .calc-header .btn-logout { padding: 0.4rem 1rem; background: transparent; border: 1.5px solid #1f0d38; border-radius: 8px; font-size: 0.85rem; color: #94a3b8; cursor: pointer; transition: all 0.2s; }
+    .calc-header .btn-logout:hover { background: rgba(248,113,113,0.1); border-color: #f87171; color: #f87171; }
+    .calc-body { flex: 1; display: flex; justify-content: center; padding: 2rem 1rem; }
+    .calc-body .container { max-width: 720px; width: 100%; }
+    .calc-body .card {
+      background: #1a0a2e; border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.15);
+      padding: 1.75rem 2rem; margin-bottom: 1.25rem;
+    }
+    .calc-body .card h2 { font-size: 1.05rem; font-weight: 600; color: #e2e8f0; margin-bottom: 1.25rem; padding-bottom: 0.5rem; border-bottom: 2px solid #1f0d38; }
+    .calc-body .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .calc-body .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+    .calc-body .form-row.two { grid-template-columns: 1fr 1fr; }
+    .calc-body .form-group { margin-bottom: 1rem; }
+    .calc-body .form-group label { display: block; font-size: 0.85rem; font-weight: 500; color: #94a3b8; margin-bottom: 0.35rem; }
+    .calc-body .form-group input, .calc-body .form-group select { width: 100%; padding: 0.6rem 0.75rem; border: 1.5px solid #1f0d38; border-radius: 8px; font-size: 0.95rem; transition: border-color 0.2s; background: #0f0418; color: #e2e8f0; }
+    .calc-body .form-group input::placeholder { color: #475569; }
+    .calc-body .form-group input:focus, .calc-body .form-group select:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.2); }
+    .calc-body .form-group select { cursor: pointer; appearance: auto; }
+    .calc-body .checkbox-group { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; margin-bottom: 0.5rem; }
+    .calc-body .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: #8b5cf6; }
+    .calc-body .checkbox-group label { font-size: 0.9rem; color: #94a3b8; cursor: pointer; }
+    .calc-body .unit { font-size: 0.75rem; color: #64748b; margin-top: 0.2rem; }
+    .calc-body .btn {
+      width: 100%; padding: 0.75rem; background: #8b5cf6; color: #fff;
+      border: none; border-radius: 8px; font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: background 0.2s; margin-top: 0.5rem;
+    }
+    .calc-body .btn:hover { background: #7c3aed; }
+    .calc-body .btn:active { background: #6d28d9; }
+
+    /* Result */
+    .result-card { border-left: 4px solid #8b5cf6; background: rgba(139,92,246,0.06); }
+    .result-card.warning { border-left-color: #f59e0b; background: rgba(245,158,11,0.06); }
+    .result-card.info { border-left-color: #22c55e; background: rgba(34,197,94,0.06); }
+    .result-card.danger { border-left-color: #ef4444; background: rgba(239,68,68,0.06); }
+    .result-section { margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px dashed #1f0d38; }
+    .result-section:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+    .result-label { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; margin-bottom: 0.25rem; }
+    .result-value { font-size: 1.1rem; font-weight: 600; color: #e2e8f0; line-height: 1.5; }
+    .result-value .highlight { color: #a78bfa; }
+    .result-value .danger-text { color: #f87171; }
+    .result-value .success-text { color: #4ade80; }
+    .result-value .small { font-size: 0.85rem; font-weight: 400; color: #64748b; }
+    .rec-dose { font-size: 1.5rem; font-weight: 700; color: #a78bfa; }
+    .badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-elevated { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    .badge-low { background: rgba(245,158,11,0.15); color: #fcd34d; }
+    .badge-normal { background: rgba(34,197,94,0.15); color: #86efac; }
+    .hidden { display: none !important; }
+    #resetBtn { display: block; width: auto; margin: 0.75rem auto 0; padding: 0.5rem 2rem; background: transparent; color: #64748b; border: 1.5px solid #1f0d38; border-radius: 8px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+    #resetBtn:hover { background: #1f0d38; border-color: #3a2060; color: #94a3b8; }
+    .disclaimer { text-align: center; font-size: 0.75rem; color: #475569; margin-top: 1.5rem; line-height: 1.5; }
+    #resultContainer { margin-top: 0.5rem; }
+
+    /* Action buttons */
+    .action-buttons { display: flex; gap: 0.75rem; margin-top: 1rem; }
+    .action-buttons .btn-action {
+      flex: 1; padding: 0.65rem; border-radius: 8px; font-size: 0.9rem;
+      font-weight: 600; cursor: pointer; transition: all 0.2s; border: none;
+    }
+    .btn-accept { background: #22c55e; color: #fff; }
+    .btn-accept:hover { background: #16a34a; }
+    .btn-reject { background: transparent; color: #f87171; border: 1.5px solid #f87171 !important; }
+    .btn-reject:hover { background: rgba(248,113,113,0.1); }
+    .btn-generate {
+      display: block; width: 100%; padding: 0.7rem; margin-top: 1rem;
+      background: #8b5cf6; color: #fff; border: none; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-generate:hover { background: #7c3aed; }
+    .btn-accepted { background: #4ade80; color: #0f0418; cursor: default; opacity: 0.7; }
+
+    /* Custom dose input */
+    .custom-dose-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+    .custom-dose-row input {
+      padding: 0.6rem 0.75rem; border: 1.5px solid #1f0d38; border-radius: 8px;
+      font-size: 0.95rem; background: #0f0418; color: #e2e8f0; width: 120px;
+    }
+    .custom-dose-row input:focus { outline: none; border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.2); }
+    .custom-dose-row span { color: #94a3b8; font-size: 0.9rem; }
+
+    /* Prescription */
+    #prescriptionContainer { margin-top: 0.5rem; }
+    .prescription-card {
+      background: #0f0418; border: 2px solid #1f0d38; border-radius: 12px;
+      padding: 2rem; position: relative;
+    }
+    .prescription-card .rx-header { text-align: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid #1f0d38; }
+    .prescription-card .rx-header h2 { font-size: 1.5rem; color: #a78bfa; border: none; padding: 0; margin: 0; }
+    .prescription-card .rx-header .rx-symbol { font-size: 2rem; color: #8b5cf6; font-weight: 700; }
+    .prescription-card .rx-body { line-height: 1.8; }
+    .prescription-card .rx-body .rx-row { display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px dotted #1f0d38; }
+    .prescription-card .rx-body .rx-label { color: #64748b; font-size: 0.85rem; }
+    .prescription-card .rx-body .rx-value { color: #e2e8f0; font-weight: 500; text-align: right; }
+    .prescription-card .rx-med { margin: 1rem 0; padding: 1rem; background: rgba(139,92,246,0.06); border-radius: 8px; border-left: 3px solid #8b5cf6; }
+    .prescription-card .rx-med .drug-name { font-size: 1.2rem; font-weight: 700; color: #a78bfa; }
+    .prescription-card .rx-med .drug-dose { font-size: 1.1rem; color: #e2e8f0; margin-top: 0.25rem; }
+    .prescription-card .rx-med .drug-dir { color: #94a3b8; font-size: 0.9rem; margin-top: 0.25rem; }
+    .prescription-card .rx-footer { margin-top: 1.5rem; padding-top: 1rem; border-top: 2px solid #1f0d38; display: flex; justify-content: space-between; align-items: end; }
+    .prescription-card .rx-footer .rx-doctor { color: #94a3b8; }
+    .prescription-card .rx-footer .rx-signature { text-align: right; color: #64748b; font-style: italic; }
+    .rx-actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
+    .rx-actions button {
+      flex: 1; padding: 0.65rem; border-radius: 8px; font-size: 0.85rem;
+      cursor: pointer; transition: all 0.2s; border: 1.5px solid #1f0d38;
+      background: transparent; color: #94a3b8;
+    }
+    .rx-actions button:hover { border-color: #a78bfa; color: #a78bfa; background: rgba(139,92,246,0.04); }
+    .rx-actions .rx-email-btn:hover { border-color: #22c55e; color: #4ade80; background: rgba(34,197,94,0.04); }
+
+    /* History */
+    .history-item { padding: 0.75rem; border: 1px solid #1f0d38; border-radius: 8px; margin-bottom: 0.5rem; font-size: 0.85rem; cursor: pointer; transition: border-color 0.2s; }
+    .history-item:last-child { margin-bottom: 0; }
+    .history-item:hover { border-color: #3a2060; }
+    .history-item .h-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
+    .history-item .h-patient-name { font-weight: 700; color: #a78bfa; font-size: 0.95rem; }
+    .history-item .h-count { font-size: 0.75rem; color: #64748b; background: #1f0d38; padding: 0.15rem 0.5rem; border-radius: 9999px; }
+    .history-item .h-date { color: #64748b; font-size: 0.75rem; margin-bottom: 0.25rem; }
+    .history-item .h-detail { display: flex; justify-content: space-between; color: #cbd5e1; }
+    .history-item .h-entries { display: none; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px dashed #1f0d38; }
+    .history-item.expanded .h-entries { display: block; }
+    .history-item.expanded { border-color: #8b5cf6; }
+    .history-subitem { padding: 0.5rem 0; border-bottom: 1px dotted #1f0d38; display: flex; flex-direction: column; gap: 0.2rem; }
+    .history-subitem:last-child { border-bottom: none; }
+    .history-subitem .hs-date { font-size: 0.75rem; color: #64748b; }
+    .history-subitem .hs-detail { font-size: 0.85rem; color: #cbd5e1; }
+    .history-empty { color: #475569; text-align: center; padding: 1rem; font-size: 0.9rem; }
+    #historyList { max-height: 400px; overflow-y: auto; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f0418; }
+    ::-webkit-scrollbar-thumb { background: #1f0d38; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4a3570; }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      .calc-header, #splash, #auth, .calc-body .btn, .action-buttons, .btn-generate, #resetBtn, .rx-actions, .disclaimer, .history-item { display: none !important; }
+      .prescription-card { border: 2px solid #000; background: #fff; }
+      .prescription-card .rx-header h2 { color: #000; }
+      .prescription-card .rx-body .rx-row { border-bottom-color: #ccc; }
+      .prescription-card .rx-med { background: #f9f9f9; border-left-color: #333; }
+      .prescription-card .rx-med .drug-name { color: #000; }
+      .prescription-card .rx-med .drug-dose { color: #000; }
+      .prescription-card .rx-med .drug-dir { color: #555; }
+      .prescription-card .rx-footer { border-top-color: #000; }
+      .prescription-card .rx-footer .rx-doctor { color: #333; }
+      .prescription-card .rx-footer .rx-signature { color: #555; }
+      .prescription-card .rx-header { border-bottom-color: #000; }
+      #prescriptionContainer { margin: 0; }
+      .calc-body .card { box-shadow: none; background: none; }
+      .calc-body .container { max-width: 100%; }
+    }
+
+    @media (max-width: 600px) {
+      #splash h1 { font-size: 1.75rem; }
+      #splash .logo { width: 90px; height: 90px; }
+      .auth-card { padding: 1.75rem; }
+      .calc-header { padding: 0.6rem 1rem; }
+      .calc-body .card { padding: 1.25rem; }
+      .calc-body .form-row { grid-template-columns: 1fr; }
+      .calc-body .form-row.three { grid-template-columns: 1fr; }
+      .calc-body .form-row.two { grid-template-columns: 1fr; }
+      .rx-actions { flex-direction: column; }
+      .rec-dose { font-size: 1.25rem; }
+      .action-buttons { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== SPLASH ==================== -->
+<div id="splash" class="view active">
+  <div class="logo">
+    <svg viewBox="0 0 120 120" fill="none">
+      <circle cx="60" cy="60" r="54" stroke="#fff" stroke-width="3" opacity="0.2"/>
+      <path d="M60 28 C72 40 85 48 85 62 C85 76 73 86 60 86 C47 86 35 76 35 62 C35 48 48 40 60 28Z" stroke="#fff" stroke-width="2.5" fill="rgba(255,255,255,0.05)"/>
+      <path d="M45 55 C48 50 55 48 60 48" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+      <path d="M75 55 C72 50 65 48 60 48" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+      <circle cx="60" cy="62" r="6" stroke="#fff" stroke-width="2" fill="rgba(255,255,255,0.1)"/>
+      <circle cx="60" cy="62" r="2.5" fill="#c4b5fd"/>
+      <path d="M42 72 C48 66 52 68 55 72" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+      <path d="M78 72 C72 66 68 68 65 72" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+    </svg>
+  </div>
+  <h1>Thyroid Dosage<br/>Recommendation System</h1>
+  <p class="tagline">
+    Evidence-based levothyroxine dosing using TSH levels, body weight, and clinical guidelines.
+    Built for medical professionals.
+  </p>
+  <button class="btn-start" onclick="navigate('auth')">Get Started</button>
+  <div class="footer-note">Clinical decision support tool &mdash; v1.0</div>
+</div>
+
+<!-- ==================== AUTH ==================== -->
+<div id="auth" class="view">
+  <div class="auth-card">
+    <button class="auth-back" onclick="navigate('splash')">&#8592; Back</button>
+    <div class="mini-logo">
+      <svg viewBox="0 0 120 120" fill="none">
+        <circle cx="60" cy="60" r="54" stroke="#a78bfa" stroke-width="3" opacity="0.3"/>
+        <path d="M60 28 C72 40 85 48 85 62 C85 76 73 86 60 86 C47 86 35 76 35 62 C35 48 48 40 60 28Z" stroke="#a78bfa" stroke-width="2.5" fill="rgba(167,139,250,0.06)"/>
+        <circle cx="60" cy="62" r="6" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.1)"/>
+        <circle cx="60" cy="62" r="2.5" fill="#a78bfa"/>
+      </svg>
+      <span>Thyroid Dosage</span>
+    </div>
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Sign In</button>
+      <button id="tabSignup" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+    <div id="loginForm" class="auth-form active">
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" placeholder="doctor@hospital.com" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" required />
+        </div>
+        <button type="submit" class="btn-submit">Sign In</button>
+        <button type="button" class="btn-demo" onclick="fillDemoCredentials()">&#9654; Click to autofill demo credentials</button>
+        <div id="loginError" class="auth-error"></div>
+      </form>
+    </div>
+    <div id="signupForm" class="auth-form">
+      <form onsubmit="handleSignup(event)">
+        <div class="form-group">
+          <label for="signupName">Full Name</label>
+          <input type="text" id="signupName" placeholder="Dr. Jane Smith" required />
+        </div>
+        <div class="form-group">
+          <label for="signupEmail">Email</label>
+          <input type="email" id="signupEmail" placeholder="jane@hospital.com" required />
+        </div>
+        <div class="form-group">
+          <label for="signupPassword">Password</label>
+          <input type="password" id="signupPassword" placeholder="Min. 6 characters" minlength="6" required />
+        </div>
+        <button type="submit" class="btn-submit">Create Account</button>
+        <div id="signupError" class="auth-error"></div>
+        <div id="signupSuccess" class="auth-success"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CALCULATOR ==================== -->
+<div id="calculator" class="view">
+  <header class="calc-header">
+    <div class="brand">
+      <svg viewBox="0 0 120 120" fill="none" style="width:28px;height:28px;">
+        <circle cx="60" cy="60" r="54" stroke="#a78bfa" stroke-width="3" opacity="0.3"/>
+        <path d="M60 28 C72 40 85 48 85 62 C85 76 73 86 60 86 C47 86 35 76 35 62 C35 48 48 40 60 28Z" stroke="#a78bfa" stroke-width="2.5" fill="rgba(167,139,250,0.06)"/>
+        <circle cx="60" cy="62" r="6" stroke="#a78bfa" stroke-width="2" fill="rgba(167,139,250,0.1)"/>
+        <circle cx="60" cy="62" r="2.5" fill="#a78bfa"/>
+      </svg>
+      <span>Thyroid Dosage</span>
+    </div>
+    <div class="user-info">
+      <span class="username" id="displayName"></span>
+      <div class="user-avatar" id="avatarLetter">D</div>
+      <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="calc-body">
+    <div class="container">
+      <!-- Patient Parameters -->
+      <div class="card">
+        <h2>Patient Parameters</h2>
+        <form id="calcForm">
+          <div class="form-group">
+            <label for="patientName">Patient Name</label>
+            <input type="text" id="patientName" placeholder="e.g. John Doe" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tsh">Current TSH</label>
+              <input type="number" id="tsh" step="0.01" min="0" value="4.5" required />
+              <div class="unit">mIU/L</div>
+            </div>
+            <div class="form-group">
+              <label for="currentDose">Current Levothyroxine Dose</label>
+              <input type="number" id="currentDose" step="2.5" min="0" value="100" required />
+              <div class="unit">mcg / day</div>
+            </div>
+          </div>
+          <div class="form-row two">
+            <div class="form-group">
+              <label for="ft4">Free T4 (ng/dL) &mdash; optional</label>
+              <input type="number" id="ft4" step="0.01" min="0" placeholder="e.g. 1.2" />
+              <div class="unit">Normal range typically 0.8&ndash;1.8 ng/dL (check your lab's reference range)</div>
+            </div>
+            <div class="form-group"></div>
+          </div>
+          <div class="form-row two">
+            <div class="form-group">
+              <label for="weight">Body Weight</label>
+              <input type="number" id="weight" step="0.1" min="0" value="72" required />
+              <div class="unit">kg</div>
+            </div>
+            <div class="form-group">
+              <label for="height">Height</label>
+              <input type="number" id="height" step="0.1" min="0" value="170" />
+              <div class="unit">cm</div>
+            </div>
+          </div>
+          <div class="form-row two">
+            <div class="form-group">
+              <label for="etiology">Etiology</label>
+              <select id="etiology">
+                <option value="hashimoto">Hashimoto's / autoimmune</option>
+                <option value="post-thyroidectomy">Post-thyroidectomy</option>
+                <option value="post-rai">Post-radioactive iodine</option>
+                <option value="other">Other/unknown</option>
+              </select>
+            </div>
+            <div class="form-group"></div>
+          </div>
+          <div id="bmiDisplay" style="display:none;margin-bottom:0.75rem;padding:0.5rem 0.75rem;background:rgba(139,92,246,0.06);border-radius:8px;font-size:0.9rem;border-left:3px solid #8b5cf6;">
+            <strong>BMI:</strong> <span id="bmiValue">—</span>
+            <span id="bmiCategory" style="margin-left:0.5rem;"></span>
+          </div>
+          <div class="form-row two">
+            <div class="form-group">
+              <label for="targetLow">Target TSH Low</label>
+              <input type="number" id="targetLow" step="0.1" min="0" value="0.5" required />
+              <div class="unit">mIU/L</div>
+            </div>
+            <div class="form-group">
+              <label for="targetHigh">Target TSH High</label>
+              <input type="number" id="targetHigh" step="0.1" min="0" value="2.5" required />
+              <div class="unit">mIU/L</div>
+            </div>
+          </div>
+          <div class="checkbox-group">
+            <input type="checkbox" id="weightGain" />
+            <label for="weightGain">Significant weight gain (~5 kg or more) since last assessment</label>
+          </div>
+          <div class="checkbox-group">
+            <input type="checkbox" id="adherenceIssue" />
+            <label for="adherenceIssue">Possible adherence/absorption issue (missed doses, or taken with calcium/iron/coffee within 1 hour, or with food)</label>
+          </div>
+          <div class="form-row two">
+            <div class="form-group">
+              <label for="age">Patient Age</label>
+              <input type="number" id="age" min="0" max="120" value="45" required />
+              <div class="unit">years</div>
+            </div>
+            <div class="form-group" style="display:flex;align-items:center;padding-top:1.5rem;">
+              <input type="checkbox" id="isPregnant" style="width:18px;height:18px;accent-color:#8b5cf6;" />
+              <label for="isPregnant" style="margin-left:0.5rem;font-size:0.9rem;color:#94a3b8;cursor:pointer;">Currently pregnant</label>
+            </div>
+          </div>
+          <button type="submit" class="btn">Calculate Dose Recommendation</button>
+        </form>
+      </div>
+
+      <!-- Result -->
+      <div id="resultContainer" class="hidden">
+        <div class="card" id="resultCard">
+          <h2>Recommendation</h2>
+          <div id="resultContent"></div>
+          <div id="actionButtons" class="action-buttons hidden">
+            <button class="btn-action btn-accept" onclick="acceptRecommendation()">&#10003; Accept Recommendation</button>
+            <button class="btn-action btn-reject" onclick="rejectRecommendation()">&#9998; Reject &amp; Customize</button>
+          </div>
+          <div id="customizeFields" class="hidden" style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px dashed #1f0d38;">
+            <div style="font-size:0.85rem;font-weight:600;color:#fcd34d;margin-bottom:0.75rem;">&#9998; Select Prescribed Dose</div>
+            <div class="form-group">
+              <label for="prescribedDoseSelect">Choose from standard levothyroxine strengths</label>
+              <select id="prescribedDoseSelect">
+                <option value="">— Select a dose —</option>
+                <option value="25">25 mcg</option>
+                <option value="50">50 mcg</option>
+                <option value="75">75 mcg</option>
+                <option value="88">88 mcg</option>
+                <option value="100">100 mcg</option>
+                <option value="112">112 mcg</option>
+                <option value="125">125 mcg</option>
+                <option value="137">137 mcg</option>
+                <option value="150">150 mcg</option>
+                <option value="175">175 mcg</option>
+                <option value="200">200 mcg</option>
+                <option value="300">300 mcg</option>
+              </select>
+              <div class="unit">Once selected, the Generate Prescription button will appear below</div>
+            </div>
+          </div>
+          <div id="generateBtnContainer" class="hidden">
+            <button class="btn-generate" onclick="generatePrescription()">&#128221; Generate Prescription</button>
+          </div>
+          <button id="resetBtn">Clear &amp; Start Over</button>
+        </div>
+      </div>
+
+      <!-- Prescription -->
+      <div id="prescriptionContainer" class="hidden">
+        <div class="card prescription-card" id="prescriptionContent">
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="card">
+        <h2 style="display:flex;justify-content:space-between;align-items:center;">
+          Assessment History
+          <button id="exportHistoryBtn" onclick="exportFilteredHistory()" style="display:none;padding:0.4rem 1rem;background:transparent;border:1.5px solid #1f0d38;border-radius:8px;font-size:0.8rem;color:#94a3b8;cursor:pointer;transition:all 0.2s;">Export Full History (PDF)</button>
+        </h2>
+        <div id="historyFilter" style="margin-bottom:1rem;display:none;">
+          <input type="text" id="patientFilter" placeholder="Filter by patient name..." style="width:100%;padding:0.6rem 0.75rem;border:1.5px solid #1f0d38;border-radius:8px;font-size:0.95rem;background:#0f0418;color:#e2e8f0;" />
+        </div>
+        <div id="historyList">
+          <div class="history-empty">No assessments yet. Complete a calculation to see it here.</div>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        This tool is intended as a clinical decision support aid only.<br />
+        Always exercise clinical judgment and consider individual patient factors.<br />
+        Not a substitute for professional medical advice.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ======================== AUTH SYSTEM ========================
+  const DEMO_EMAIL = 'demo@thyroid.com';
+  const DEMO_PASSWORD = 'demo123';
+  const DEMO_NAME = 'Dr. Demo';
+
+  const USERS_KEY = 'tdc_users';
+  const SESSION_KEY = 'tdc_session';
+  const HISTORY_KEY = 'tdc_history';
+
+  let doseState = { lowEnd: 0, highEnd: 0, primaryDose: 0, doseDisplay: '', status: '', prescribedDose: null };
+
+  function getUsers() {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch { return {}; }
+  }
+  function saveUsers(users) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+  function getSession() {
+    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
+  }
+  function setSession(user) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  }
+  function clearSession() {
+    sessionStorage.removeItem(SESSION_KEY);
+  }
+  function getHistory() {
+    const session = getSession();
+    const key = session ? HISTORY_KEY + '_' + session.email : HISTORY_KEY;
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+  }
+  function saveHistory(history) {
+    const session = getSession();
+    const key = session ? HISTORY_KEY + '_' + session.email : HISTORY_KEY;
+    localStorage.setItem(key, JSON.stringify(history));
+  }
+  function addHistoryEntry(entry) {
+    const history = getHistory();
+    const patientName = entry.patientName || 'Unknown Patient';
+    if (!history[patientName]) history[patientName] = [];
+    history[patientName].unshift({ ...entry, timestamp: new Date().toISOString() });
+    if (history[patientName].length > 20) history[patientName].length = 20;
+    saveHistory(history);
+    renderHistory();
+  }
+
+  function hashPassword(pw) {
+    let hash = 0;
+    for (let i = 0; i < pw.length; i++) {
+      const c = pw.charCodeAt(i);
+      hash = ((hash << 5) - hash) + c;
+      hash |= 0;
+    }
+    return 'h_' + hash;
+  }
+
+  function seedDemoUser() {
+    const users = getUsers();
+    if (!users[DEMO_EMAIL]) {
+      users[DEMO_EMAIL] = { name: DEMO_NAME, password: hashPassword(DEMO_PASSWORD) };
+      saveUsers(users);
+    }
+  }
+
+  // ======================== NAVIGATION ========================
+  function navigate(view) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(view).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'calculator') onCalculatorEnter();
+  }
+
+  function switchAuthTab(tab) {
+    document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+    document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
+    document.getElementById('loginForm').classList.toggle('active', tab === 'login');
+    document.getElementById('signupForm').classList.toggle('active', tab === 'signup');
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('signupError').style.display = 'none';
+    document.getElementById('signupSuccess').style.display = 'none';
+  }
+
+  // ======================== DEMO ========================
+  function fillDemoCredentials() {
+    seedDemoUser();
+    document.getElementById('loginEmail').value = DEMO_EMAIL;
+    document.getElementById('loginPassword').value = DEMO_PASSWORD;
+    const btn = document.querySelector('.btn-demo');
+    btn.textContent = '\u2713 Filled! Signing in...';
+    btn.style.borderColor = '#4ade80';
+    btn.style.color = '#4ade80';
+    btn.disabled = true;
+    setTimeout(() => handleLoginDirect(), 500);
+  }
+
+  function handleLoginDirect() {
+    const users = getUsers();
+    const user = users[DEMO_EMAIL];
+    if (!user || user.password !== hashPassword(DEMO_PASSWORD)) {
+      seedDemoUser();
+      const refreshed = getUsers();
+      if (refreshed[DEMO_EMAIL]) {
+        setSession({ email: DEMO_EMAIL, name: refreshed[DEMO_EMAIL].name });
+        navigate('calculator');
+      }
+      return;
+    }
+    setSession({ email: DEMO_EMAIL, name: user.name });
+    navigate('calculator');
+  }
+
+  // ======================== AUTH ========================
+  function handleLogin(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errorEl = document.getElementById('loginError');
+    errorEl.style.display = 'none';
+    const users = getUsers();
+    const user = users[email];
+    if (!user || user.password !== hashPassword(password)) {
+      errorEl.textContent = 'Invalid email or password.';
+      errorEl.style.display = 'block';
+      return;
+    }
+    setSession({ email, name: user.name });
+    navigate('calculator');
+  }
+
+  function handleSignup(e) {
+    e.preventDefault();
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    const errorEl = document.getElementById('signupError');
+    const successEl = document.getElementById('signupSuccess');
+    errorEl.style.display = 'none';
+    successEl.style.display = 'none';
+    if (!name || !email || password.length < 6) {
+      errorEl.textContent = 'Please fill all fields. Password must be at least 6 characters.';
+      errorEl.style.display = 'block';
+      return;
+    }
+    const users = getUsers();
+    if (users[email]) {
+      errorEl.textContent = 'An account with this email already exists. Please sign in.';
+      errorEl.style.display = 'block';
+      return;
+    }
+    users[email] = { name, password: hashPassword(password) };
+    saveUsers(users);
+    successEl.textContent = 'Account created successfully! Signing you in...';
+    successEl.style.display = 'block';
+    setSession({ email, name });
+    setTimeout(() => navigate('calculator'), 600);
+  }
+
+  function handleLogout() {
+    clearSession();
+    navigate('splash');
+  }
+
+  // ======================== CALCULATOR ========================
+  const TABLET_STRENGTHS = [12.5, 25, 37.5, 50, 75, 88, 100, 112, 125, 137, 150, 175, 200];
+
+  function roundToTabletStrength(dose) {
+    let closest = TABLET_STRENGTHS[0];
+    let minDiff = Math.abs(dose - closest);
+    for (let i = 1; i < TABLET_STRENGTHS.length; i++) {
+      const diff = Math.abs(dose - TABLET_STRENGTHS[i]);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closest = TABLET_STRENGTHS[i];
+      }
+    }
+    return closest;
+  }
+
+  function clampDose(dose) {
+    return Math.max(12.5, dose);
+  }
+
+  function getRecheckDate(weeksOrStatus) {
+    const weeks = typeof weeksOrStatus === 'number' ? weeksOrStatus : (weeksOrStatus === 'elevated' || weeksOrStatus === 'low') ? 6 : 12;
+    const date = new Date();
+    date.setDate(date.getDate() + weeks * 7);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function onCalculatorEnter() {
+    const session = getSession();
+    if (!session) { navigate('auth'); return; }
+    document.getElementById('displayName').textContent = session.name || session.email;
+    document.getElementById('avatarLetter').textContent = (session.name || session.email).charAt(0).toUpperCase();
+    renderHistory();
+  }
+
+  function classifyTSH(tsh, low, high) {
+    if (tsh > high) return 'elevated';
+    if (tsh < low) return 'low';
+    return 'normal';
+  }
+
+  function calculate() {
+    const patientName = document.getElementById('patientName').value.trim();
+    const tsh = parseFloat(document.getElementById('tsh').value);
+    const currentDose = parseFloat(document.getElementById('currentDose').value);
+    const weight = parseFloat(document.getElementById('weight').value);
+    const targetLow = parseFloat(document.getElementById('targetLow').value);
+    const targetHigh = parseFloat(document.getElementById('targetHigh').value);
+    const hasWeightGain = document.getElementById('weightGain').checked;
+    const age = parseInt(document.getElementById('age').value);
+    const isPregnant = document.getElementById('isPregnant').checked;
+    const adherenceIssue = document.getElementById('adherenceIssue').checked;
+    const etiology = document.getElementById('etiology').value;
+    const ft4Raw = document.getElementById('ft4').value;
+    const ft4 = ft4Raw !== '' ? parseFloat(ft4Raw) : null;
+
+    if ([tsh, currentDose, weight, targetLow, targetHigh, age].some(isNaN)) {
+      alert('Please fill in all fields with valid numbers.');
+      return;
+    }
+    if (targetLow >= targetHigh) {
+      alert('Target TSH low must be less than target TSH high.');
+      return;
+    }
+
+    const status = classifyTSH(tsh, targetLow, targetHigh);
+
+    let anchorLow, anchorHigh, anchorNote;
+    if (etiology === 'post-thyroidectomy') {
+      anchorLow = weight * 1.6;
+      anchorHigh = weight * 1.8;
+      anchorNote = '1.6\u20131.8 mcg/kg \u2014 post-thyroidectomy patients typically require full replacement dosing';
+    } else if (etiology === 'post-rai') {
+      anchorLow = weight * 1.3;
+      anchorHigh = weight * 1.6;
+      anchorNote = '1.3\u20131.6 mcg/kg \u2014 RAI ablation is often less complete than surgery';
+    } else {
+      anchorLow = weight * 1.1;
+      anchorHigh = weight * 1.3;
+      anchorNote = '1.1\u20131.3 mcg/kg';
+    }
+
+    let doseChange = 0;
+    let changeReason = '';
+    let changeLabel = '';
+    let recheckOverride = null;
+
+    if (isPregnant) {
+      const pregIncrease = Math.round(currentDose * 0.3);
+      doseChange = clampDose(roundToTabletStrength(currentDose + pregIncrease)) - currentDose;
+      changeLabel = `Increase by ~30%`;
+      changeReason = `Pregnancy detected. Levothyroxine requirements typically increase 30\u201350% during pregnancy. Recommend empiric increase and TSH recheck in 4 weeks (not the standard 6/12-week interval) using pregnancy-specific TSH targets, which differ by trimester.`;
+      recheckOverride = 4;
+    } else if (status === 'elevated') {
+      if (age >= 65) {
+        doseChange = 12.5;
+        changeLabel = 'Increase by 12.5 mcg';
+        changeReason = `TSH (${tsh} mIU/L) is above target range (${targetLow}\u2013${targetHigh} mIU/L). Patient is 65+; increases are capped at 12.5 mcg per step to reduce cardiac risk. Recheck sooner if palpitations, chest pain, or arrhythmia occur.`;
+      } else {
+        doseChange = 12.5;
+        changeLabel = 'Increase by 12.5\u201325 mcg';
+        changeReason = `TSH (${tsh} mIU/L) is above target range (${targetLow}\u2013${targetHigh} mIU/L). Increase dose by 12.5\u201325 mcg.`;
+      }
+      if (adherenceIssue) {
+        changeReason = `Note: Adherence/absorption issue flagged \u2014 timing with calcium, iron, coffee, or food can cause a falsely elevated TSH reading even on an adequate dose. Before increasing the dose long-term, consider confirming consistent dosing (empty stomach, 30-60 min before food, separated from calcium/iron by 4 hours) and rechecking TSH in 6 weeks before committing to this increase. ` + changeReason;
+      }
+    } else if (status === 'low') {
+      const lowThreshold = targetLow - 0.2;
+      if (tsh < 0.1) {
+        doseChange = -37.5;
+        changeLabel = 'Decrease by 25\u201350 mcg';
+        changeReason = `TSH (${tsh} mIU/L) is markedly suppressed, well below target range (${targetLow}\u2013${targetHigh} mIU/L). This may indicate overtreatment; consider evaluating for symptoms of hyperthyroidism. Decrease dose by 25\u201350 mcg.`;
+      } else if (tsh < lowThreshold) {
+        doseChange = -25;
+        changeLabel = 'Decrease by 25 mcg';
+        changeReason = `TSH (${tsh} mIU/L) is moderately below target range (${targetLow}\u2013${targetHigh} mIU/L). Decrease dose by 25 mcg.`;
+      } else {
+        doseChange = -12.5;
+        changeLabel = 'Decrease by 12.5 mcg';
+        changeReason = `TSH (${tsh} mIU/L) is mildly below target range (${targetLow}\u2013${targetHigh} mIU/L). Decrease dose by 12.5 mcg.`;
+      }
+    } else {
+      changeReason = `TSH (${tsh} mIU/L) is within target range (${targetLow}\u2013${targetHigh} mIU/L). Maintain current dose.`;
+      changeLabel = 'Maintain current dose';
+    }
+
+    let weightNote = '';
+    let weightAdjustment = 0;
+    if (hasWeightGain && status === 'elevated') {
+      weightAdjustment = 25;
+      weightNote = 'Weight gain of ~5 kg with elevated TSH suggests consider an additional +25 mcg.';
+    } else if (hasWeightGain && status !== 'elevated') {
+      weightNote = 'Weight gain noted, but TSH is not elevated. Recheck TSH in 6\u20138 weeks. No dose adjustment recommended at this time.';
+    }
+
+    let lowEnd, highEnd, primaryDose;
+    if (isPregnant) {
+      const newDose = clampDose(roundToTabletStrength(currentDose + doseChange));
+      lowEnd = highEnd = primaryDose = newDose;
+    } else if (status === 'elevated') {
+      if (age >= 65) {
+        lowEnd = highEnd = primaryDose = clampDose(roundToTabletStrength(currentDose + 12.5 + weightAdjustment));
+      } else {
+        lowEnd = clampDose(roundToTabletStrength(currentDose + 12.5 + weightAdjustment));
+        highEnd = clampDose(roundToTabletStrength(currentDose + 25 + weightAdjustment));
+        primaryDose = lowEnd;
+      }
+    } else if (status === 'low') {
+      lowEnd = highEnd = clampDose(roundToTabletStrength(currentDose + doseChange + weightAdjustment));
+      primaryDose = lowEnd;
+    } else {
+      lowEnd = highEnd = clampDose(roundToTabletStrength(currentDose));
+      primaryDose = lowEnd;
+    }
+
+    const recheckDate = recheckOverride ? getRecheckDate(recheckOverride) : getRecheckDate(status);
+
+    let ft4Note = null;
+    if (ft4 !== null && !isNaN(ft4)) {
+      if (status === 'elevated' && ft4 >= 0.8) {
+        ft4Note = 'TSH is elevated but FT4 is not low \u2014 this pattern can reflect subclinical hypothyroidism, recent dose change not yet reflected in TSH (which lags 6\u20138 weeks), or lab variability. Interpret TSH trend over FT4 snapshot.';
+      } else if (status === 'normal' && ft4 < 0.8) {
+        ft4Note = 'TSH is normal but FT4 is low \u2014 possible central (pituitary/hypothalamic) hypothyroidism, where TSH is an unreliable marker. Consider further pituitary workup if not previously evaluated.';
+      }
+    }
+
+    doseState = {
+      lowEnd, highEnd, primaryDose,
+      doseDisplay: isPregnant ? `${primaryDose} mcg/day` : status === 'elevated' ? (age >= 65 ? `${primaryDose} mcg/day` : `${lowEnd}\u2013${highEnd} mcg/day`) : `${primaryDose} mcg/day`,
+      status, patientName, tsh, currentDose, weight, targetLow, targetHigh, hasWeightGain, age, isPregnant, adherenceIssue, etiology,
+      changeReason, changeLabel, weightNote, weightAdjustment, anchorLow, anchorHigh, anchorNote,
+      ft4, ft4Note, recheckDate, prescribedDose: null, accepted: false
+    };
+
+    const dosePerKg = (primaryDose / weight);
+    const inAnchorRange = dosePerKg >= 1.1 && dosePerKg <= 1.3;
+
+    const statusBadge = {
+      elevated: '<span class="badge badge-elevated">Elevated</span>',
+      low: '<span class="badge badge-low">Low</span>',
+      normal: '<span class="badge badge-normal">Normal</span>'
+    };
+
+    let cardClass = 'result-card';
+    if (status === 'elevated') cardClass += ' warning';
+    else if (status === 'low') cardClass += ' danger';
+    else cardClass += ' info';
+
+    const doseDisplay = status === 'elevated' ? `${lowEnd}\u2013${highEnd} mcg/day` : `${primaryDose} mcg/day`;
+
+    let html = `
+      <div class="${cardClass}" style="padding: 1rem; border-radius: 8px;">
+        <div class="result-section">
+          <div class="result-label">Patient</div>
+          <div class="result-value">${patientName || '—'}</div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">TSH Status</div>
+          <div class="result-value">${tsh} mIU/L &mdash; ${statusBadge[status]}</div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Anchor Dose Range</div>
+          <div class="result-value">${Math.round(anchorLow)}\u2013${Math.round(anchorHigh)} mcg/day <span class="small">(${anchorNote} \u00d7 ${weight} kg)</span></div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Assessment</div>
+          <div class="result-value" style="font-size:0.95rem; font-weight:400; line-height:1.6;">${changeReason}</div>
+    `;
+    if (weightNote) {
+      html += `<div class="result-value" style="font-size:0.95rem; font-weight:400; line-height:1.6; margin-top:0.35rem;">${weightNote}</div>`;
+    }
+    html += `</div>
+        <div class="result-section">
+          <div class="result-label">Recommended Dose</div>
+          <div class="result-value rec-dose">${doseDisplay}</div>
+        </div>
+        <div class="result-section">
+          <div class="result-label">Dose per kg Body Weight</div>
+          <div class="result-value">${dosePerKg.toFixed(2)} mcg/kg
+            <span class="small">
+              ${inAnchorRange
+                ? '<span class="success-text">\u2713 Within anchor range (1.1\u20131.3 mcg/kg)</span>'
+                : '<span class="danger-text">\u2717 Outside anchor range (1.1\u20131.3 mcg/kg)</span>'}
+            </span>
+          </div>
+        </div>
+        <div class="result-section" style="border-bottom:none;">
+          <div class="result-label">Summary</div>
+          <div class="result-value" style="font-size:0.95rem; font-weight:400; line-height:1.6;">
+            <strong>${changeLabel}</strong>
+            ${weightAdjustment > 0 ? ' + <strong>+25 mcg</strong> (weight gain adjustment)' : ''}.
+            ${!inAnchorRange ? '<br/>Consider whether the patient\u2019s actual dose should be adjusted toward the anchor range of ' + Math.round(anchorLow) + '\u2013' + Math.round(anchorHigh) + ' mcg/day.' : ''}
+          </div>
+        </div>
+        <div class="result-section" style="border-bottom:none;">
+          <div class="result-label">Recheck TSH By</div>
+          <div class="result-value">${doseState.recheckDate}</div>
+        </div>
+        ${ft4 !== null && !isNaN(ft4) ? `<div class="result-section" style="border-bottom:none;">
+          <div class="result-label">Free T4</div>
+          <div class="result-value">${ft4} ng/dL${ft4Note ? `<div style="font-size:0.95rem; font-weight:400; line-height:1.6; margin-top:0.35rem; color:#fcd34d;">${ft4Note}</div>` : ''}</div>
+        </div>` : ''}
+      </div>
+    `;
+
+    document.getElementById('resultContent').innerHTML = html;
+    document.getElementById('resultCard').className = 'card ' + cardClass;
+    document.getElementById('resultContainer').classList.remove('hidden');
+    document.getElementById('prescriptionContainer').classList.add('hidden');
+
+    // Show action buttons, hide custom dose & generate
+    document.getElementById('actionButtons').classList.remove('hidden');
+    document.getElementById('customizeFields').classList.add('hidden');
+    document.getElementById('generateBtnContainer').classList.add('hidden');
+
+      document.querySelector('#calcForm .btn').textContent = 'Update Recommendation';
+
+    const session = getSession();
+    addHistoryEntry({
+      userEmail: session ? session.email : 'unknown',
+      tsh, currentDose, weight, targetLow, targetHigh,
+      hasWeightGain, status, recommendedDose: doseDisplay,
+      dosePerKg: dosePerKg.toFixed(2), patientName, recheckDate, age, isPregnant, adherenceIssue, etiology, ft4
+    });
+
+    document.getElementById('resultContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ======================== ACCEPT / REJECT ========================
+  function acceptRecommendation() {
+    doseState.accepted = true;
+    doseState.prescribedDose = doseState.primaryDose;
+    document.getElementById('actionButtons').classList.add('hidden');
+    document.getElementById('customizeFields').classList.add('hidden');
+    document.getElementById('generateBtnContainer').classList.remove('hidden');
+    const msg = document.createElement('div');
+    msg.style.cssText = 'color:#4ade80;font-size:0.9rem;margin-top:0.75rem;padding:0.5rem;background:rgba(34,197,94,0.08);border-radius:8px;text-align:center;';
+    msg.textContent = '\u2713 Recommendation accepted. Click below to generate the prescription.';
+    const existing = document.getElementById('acceptMsg');
+    if (existing) existing.remove();
+    msg.id = 'acceptMsg';
+    document.getElementById('generateBtnContainer').before(msg);
+  }
+
+  function rejectRecommendation() {
+    doseState.accepted = false;
+    document.getElementById('actionButtons').classList.add('hidden');
+    document.getElementById('customizeFields').classList.remove('hidden');
+    document.getElementById('prescribedDoseSelect').value = '';
+    const existing = document.getElementById('acceptMsg');
+    if (existing) existing.remove();
+    document.getElementById('generateBtnContainer').classList.add('hidden');
+    const selMsg = document.getElementById('doseSelectMsg');
+    if (selMsg) selMsg.remove();
+    document.getElementById('customizeFields').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function onDoseSelected() {
+    const val = parseInt(document.getElementById('prescribedDoseSelect').value);
+    if (!val) return;
+    doseState.prescribedDose = val;
+    document.getElementById('generateBtnContainer').classList.remove('hidden');
+    const existing = document.getElementById('doseSelectMsg');
+    if (existing) existing.remove();
+    const msg = document.createElement('div');
+    msg.id = 'doseSelectMsg';
+    msg.style.cssText = 'color:#4ade80;font-size:0.9rem;margin-top:0.75rem;padding:0.5rem;background:rgba(34,197,94,0.08);border-radius:8px;text-align:center;';
+    msg.textContent = '\u2713 Prescribed dose set to ' + val + ' mcg/day. Click below to generate the prescription.';
+    document.getElementById('generateBtnContainer').before(msg);
+    document.getElementById('generateBtnContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // ======================== PRESCRIPTION ========================
+  function generatePrescription() {
+    if (!doseState.prescribedDose) {
+      doseState.prescribedDose = doseState.primaryDose;
+    }
+
+    const session = getSession();
+    const doctorName = session ? session.name : 'Dr. Unknown';
+    const today = new Date().toLocaleDateString('en-US', {
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    const finalDose = doseState.prescribedDose;
+    const patientName = doseState.patientName || '___________';
+    const tsh = doseState.tsh;
+    const status = doseState.status;
+    const changeReason = doseState.changeReason || '';
+    const doseDisplay = doseState.doseDisplay;
+
+    const statusText = status === 'elevated' ? 'Elevated' : status === 'low' ? 'Low' : 'Normal';
+
+    const html = `
+      <div class="prescription-card">
+        <div class="rx-header">
+          <div class="rx-symbol">&#8478;</div>
+          <h2>Prescription</h2>
+        </div>
+        <div class="rx-body">
+          <div class="rx-row">
+            <span class="rx-label">Prescriber</span>
+            <span class="rx-value">${doctorName}</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label">Date</span>
+            <span class="rx-value">${today}</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label">Patient</span>
+            <span class="rx-value">${patientName}</span>
+          </div>
+        </div>
+        <div class="rx-med">
+          <div class="drug-name">Levothyroxine Sodium</div>
+          <div class="drug-dose">${finalDose} mcg — Take 1 tablet by mouth once daily</div>
+          <div class="drug-dir">Take on an empty stomach, 30&ndash;60 minutes before breakfast. Wait at least 4 hours after taking calcium/iron supplements.</div>
+        </div>
+        <div class="rx-body">
+          <div class="rx-row">
+            <span class="rx-label">Quantity</span>
+            <span class="rx-value">90 tablets (3-month supply)</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label">Refills</span>
+            <span class="rx-value">3 refills before next TSH assessment</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label">TSH at assessment</span>
+            <span class="rx-value">${tsh} mIU/L (${statusText})</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label">Previous dose</span>
+            <span class="rx-value">${doseState.currentDose} mcg/day</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label">Clinical rationale</span>
+            <span class="rx-value" style="text-align:right;max-width:60%;">${changeReason}</span>
+          </div>
+        </div>
+        <div class="rx-footer">
+          <div class="rx-doctor">
+            ${doctorName}<br/>
+            <span style="font-size:0.8rem;color:#475569;">Electronic Prescription</span>
+          </div>
+          <div class="rx-signature">
+            <span style="font-family:'Brush Script MT',cursive;font-size:1.5rem;color:#a78bfa;">${doctorName}</span><br/>
+            <span style="font-size:0.75rem;">Digital Signature</span>
+          </div>
+        </div>
+        <div class="rx-actions">
+          <button onclick="printPrescription()">&#128424; Print / Save as PDF</button>
+          <button class="rx-email-btn" onclick="emailPrescription()">&#9993; Email Prescription</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('prescriptionContent').innerHTML = html;
+    document.getElementById('prescriptionContainer').classList.remove('hidden');
+    document.getElementById('generateBtnContainer').classList.add('hidden');
+    const msg = document.getElementById('acceptMsg');
+    if (msg) msg.remove();
+
+    document.getElementById('prescriptionContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function printPrescription() {
+    let rxHtml = document.getElementById('prescriptionContent').innerHTML;
+    rxHtml = rxHtml.replace(/<div class="rx-row">\s*<span class="rx-label">Refills<\/span>[\s\S]*?<\/div>/i, '');
+    rxHtml = rxHtml.replace(/<div class="rx-row">\s*<span class="rx-label">Clinical rationale<\/span>[\s\S]*?<\/div>/i, '');
+    rxHtml = rxHtml.replace(/<div class="rx-row">\s*<span class="rx-label">Previous dose<\/span>[\s\S]*?<\/div>/i, '');
+    const printWin = window.open('', '_blank', 'width=700,height=800');
+    printWin.document.write(`<!DOCTYPE html><html><head><title>Prescription</title><style>
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fff;color:#000;display:flex;justify-content:center;padding:2rem}
+      .prescription-card{border:2px solid #000;border-radius:12px;padding:2rem;max-width:640px;width:100%}
+      .rx-header{text-align:center;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:2px solid #000}
+      .rx-header h2{font-size:1.5rem;color:#000;border:none;padding:0;margin:0}
+      .rx-header .rx-symbol{font-size:2rem;color:#000;font-weight:700}
+      .rx-body{line-height:1.8}
+      .rx-row{display:flex;justify-content:space-between;padding:0.35rem 0;border-bottom:1px dotted #ccc}
+      .rx-label{color:#555;font-size:0.85rem}
+      .rx-value{color:#000;font-weight:500;text-align:right}
+      .rx-med{margin:1rem 0;padding:1rem;background:#f5f5f5;border-radius:8px;border-left:3px solid #333}
+      .rx-med .drug-name{font-size:1.2rem;font-weight:700;color:#000}
+      .rx-med .drug-dose{font-size:1.1rem;color:#000;margin-top:0.25rem}
+      .rx-med .drug-dir{color:#555;font-size:0.9rem;margin-top:0.25rem}
+      .rx-footer{margin-top:1.5rem;padding-top:1rem;border-top:2px solid #000;display:flex;justify-content:space-between;align-items:end}
+      .rx-footer .rx-doctor{color:#333}
+      .rx-footer .rx-signature{text-align:right;color:#555;font-style:italic}
+      .rx-actions{display:none}
+      @media print{body{padding:0}.prescription-card{border:none;box-shadow:none}}
+    </style></head><body>${rxHtml}</body></html>`);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
+    printWin.close();
+  }
+
+  function emailPrescription() {
+    const session = getSession();
+    const doctorName = session ? session.name : 'Dr. Unknown';
+    const patientName = doseState.patientName || 'Patient';
+    const finalDose = doseState.prescribedDose || doseState.primaryDose;
+    const tsh = doseState.tsh;
+    const statusText = doseState.status === 'elevated' ? 'Elevated' : doseState.status === 'low' ? 'Low' : 'Normal';
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    const subject = encodeURIComponent(`Prescription — Levothyroxine ${finalDose} mcg — ${patientName}`);
+    const body = encodeURIComponent(
+      `${'Rx'.repeat(1)}\n` +
+      `PRESCRIPTION\n` +
+      `${'—'.repeat(40)}\n\n` +
+      `Prescriber: ${doctorName}\n` +
+      `Date: ${today}\n` +
+      `Patient: ${patientName}\n\n` +
+      `${'—'.repeat(40)}\n` +
+      `Medication: Levothyroxine Sodium\n` +
+      `Dose: ${finalDose} mcg\n` +
+      `Sig: Take 1 tablet by mouth once daily\n` +
+      `Directions: Take on an empty stomach, 30-60 minutes before breakfast.\n` +
+      `            Wait at least 4 hours after taking calcium/iron supplements.\n\n` +
+      `Quantity: 90 tablets (3-month supply)\n\n` +
+      `${'—'.repeat(40)}\n` +
+      `TSH at assessment: ${tsh} mIU/L (${statusText})\n\n` +
+      `${'—'.repeat(40)}\n` +
+      `${doctorName}\n` +
+      `Electronic Prescription\n`
+    );
+    window.open(`mailto:?subject=${subject}&body=${body}`);
+  }
+
+  // ======================== HISTORY ========================
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    const filterBox = document.getElementById('historyFilter');
+    const exportBtn = document.getElementById('exportHistoryBtn');
+    const history = getHistory();
+    const patients = Object.keys(history).sort();
+
+    if (!patients.length) {
+      list.innerHTML = '<div class="history-empty">No assessments yet. Complete a calculation to see it here.</div>';
+      filterBox.style.display = 'none';
+      exportBtn.style.display = 'none';
+      return;
+    }
+
+    filterBox.style.display = 'block';
+    const filterVal = document.getElementById('patientFilter').value.trim().toLowerCase();
+    const filtered = filterVal ? patients.filter(p => p.toLowerCase().includes(filterVal)) : patients;
+
+    if (!filtered.length) {
+      list.innerHTML = '<div class="history-empty">No patients match your filter.</div>';
+      exportBtn.style.display = 'none';
+      return;
+    }
+
+    exportBtn.style.display = filtered.length === 1 ? 'block' : 'none';
+
+    list.innerHTML = filtered.map(patient => {
+      const entries = history[patient];
+      const latest = entries[0];
+      const date = new Date(latest.timestamp);
+      const dateStr = date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const entryCount = entries.length;
+      const latestDose = latest.recommendedDose;
+      const latestTsh = latest.tsh;
+
+      const entriesHtml = entries.map(e => {
+        const d = new Date(e.timestamp);
+        const ds = d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return `<div class="history-subitem">
+          <span class="hs-date">${ds}</span>
+          <span class="hs-detail">TSH: ${e.tsh} mIU/L &bull; Dose: ${e.recommendedDose}${e.hasWeightGain ? ' &bull; +Wt' : ''}</span>
+        </div>`;
+      }).join('');
+
+      return `<div class="history-item history-patient" onclick="this.classList.toggle('expanded')">
+        <div class="h-header">
+          <span class="h-patient-name">${patient}</span>
+          <span class="h-count">${entryCount} assessment${entryCount > 1 ? 's' : ''}</span>
+        </div>
+        <div class="h-date">Latest: ${dateStr}</div>
+        <div class="h-detail">
+          <span>TSH: ${latestTsh} mIU/L</span>
+          <span><strong>${latestDose}</strong></span>
+        </div>
+        <div class="h-entries">${entriesHtml}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function exportFilteredHistory() {
+    const filterVal = document.getElementById('patientFilter').value.trim();
+    const history = getHistory();
+    const patients = Object.keys(history).sort();
+    const filtered = filterVal ? patients.filter(p => p.toLowerCase().includes(filterVal.toLowerCase())) : patients;
+    if (filtered.length === 1) {
+      exportHistoryPDF(filtered[0]);
+    }
+  }
+
+  function exportHistoryPDF(patientName) {
+    const history = getHistory();
+    const entries = history[patientName] || [];
+    if (!entries.length) return;
+
+    const sorted = [...entries].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    const rows = sorted.map(e => {
+      const d = new Date(e.timestamp);
+      const dateStr = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+      const notes = [];
+      if (e.adherenceIssue) notes.push('Adherence flagged');
+      if (e.isPregnant) notes.push('Pregnant');
+      if (e.age >= 65) notes.push('65+ age cap');
+      if (e.etiology === 'post-thyroidectomy') notes.push('Post-thyroidectomy');
+      else if (e.etiology === 'post-rai') notes.push('Post-RAI');
+      return `<tr>
+        <td>${dateStr}</td>
+        <td>${e.tsh} mIU/L</td>
+        <td>${e.ft4 != null ? e.ft4 + ' ng/dL' : '\u2014'}</td>
+        <td>${e.status ? e.status.charAt(0).toUpperCase() + e.status.slice(1) : '\u2014'}</td>
+        <td>${e.recommendedDose}</td>
+        <td>${e.dosePerKg || '\u2014'}</td>
+        <td>${e.recheckDate || '\u2014'}</td>
+        <td>${notes.length ? notes.join(', ') : '\u2014'}</td>
+      </tr>`;
+    }).join('');
+
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    printWin.document.write(`<!DOCTYPE html><html><head><title>Patient History - ${patientName}</title><style>
+      *{box-sizing:border-box;margin:0;padding:0}
+      body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fff;color:#000;padding:2rem}
+      .header{text-align:center;margin-bottom:2rem;padding-bottom:1rem;border-bottom:2px solid #000}
+      .header h1{font-size:1.5rem;color:#000;margin-bottom:0.25rem}
+      .header p{font-size:0.9rem;color:#555}
+      table{width:100%;border-collapse:collapse;font-size:0.85rem}
+      th{background:#f0f0f0;text-align:left;padding:0.5rem;border:1px solid #ccc;font-weight:600}
+      td{padding:0.5rem;border:1px solid #ddd}
+      tr:nth-child(even){background:#f9f9f9}
+      @media print{body{padding:0.5rem}}
+    </style></head><body>
+      <div class="header">
+        <h1>${patientName}</h1>
+        <p>Full Assessment History &mdash; Exported on ${today}</p>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>TSH</th><th>FT4</th><th>Status</th>
+            <th>Recommended Dose</th><th>Dose/kg</th><th>Recheck Date</th><th>Notes/Flags</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </body></html>`);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
+  }
+
+  // ======================== EVENTS ========================
+  document.addEventListener('DOMContentLoaded', function () {
+    seedDemoUser();
+    const session = getSession();
+    if (session && session.email) navigate('calculator');
+
+    document.getElementById('calcForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      calculate();
+    });
+
+    function updateBMI() {
+      const w = parseFloat(document.getElementById('weight').value);
+      const h = parseFloat(document.getElementById('height').value);
+      const display = document.getElementById('bmiDisplay');
+      const valEl = document.getElementById('bmiValue');
+      const catEl = document.getElementById('bmiCategory');
+      if (!isNaN(w) && w > 0 && !isNaN(h) && h > 0) {
+        const bmi = w / ((h / 100) * (h / 100));
+        valEl.textContent = bmi.toFixed(1);
+        let cat, color;
+        if (bmi < 18.5) { cat = 'Underweight'; color = '#fcd34d'; }
+        else if (bmi < 25) { cat = 'Normal'; color = '#4ade80'; }
+        else if (bmi < 30) { cat = 'Overweight'; color = '#fcd34d'; }
+        else { cat = 'Obese'; color = '#f87171'; }
+        catEl.innerHTML = `<span style="color:${color};font-weight:600;">${cat}</span>`;
+        display.style.display = 'block';
+      } else {
+        display.style.display = 'none';
+      }
+    }
+    document.getElementById('weight').addEventListener('input', updateBMI);
+    document.getElementById('height').addEventListener('input', updateBMI);
+    setTimeout(updateBMI, 100);
+
+    document.getElementById('prescribedDoseSelect').addEventListener('change', onDoseSelected);
+    document.getElementById('patientFilter').addEventListener('input', renderHistory);
+
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      document.getElementById('calcForm').reset();
+      document.getElementById('resultContainer').classList.add('hidden');
+      document.getElementById('prescriptionContainer').classList.add('hidden');
+      document.getElementById('customizeFields').classList.add('hidden');
+      const doseMsg = document.getElementById('doseSelectMsg');
+      if (doseMsg) doseMsg.remove();
+      document.querySelector('#calcForm .btn').textContent = 'Calculate Dose Recommendation';
+      const msg = document.getElementById('acceptMsg');
+      if (msg) msg.remove();
+      window.scrollTo({ top: document.querySelector('.calc-body').offsetTop - 80, behavior: 'smooth' });
+    });
+  });
+</script>
+</body>
+</html>

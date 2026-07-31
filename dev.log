@@ -1,0 +1,59 @@
+▲ Next.js 16.2.10 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.29.16:3000
+- Environments: .env.local
+✓ Ready in 922ms
+
+ GET / 200 in 651ms (next.js: 331ms, application-code: 320ms)
+ GET /login 200 in 107ms (next.js: 36ms, application-code: 71ms)
+ GET /calculator 200 in 99ms (next.js: 30ms, application-code: 70ms)
+ GET /patients 200 in 112ms (next.js: 60ms, application-code: 51ms)
+ GET /login 200 in 45ms (next.js: 8ms, application-code: 38ms)
+ GET /login 200 in 31ms (next.js: 4ms, application-code: 28ms)
+ GET /login 200 in 28ms (next.js: 5ms, application-code: 23ms)
+ GET /calculator 200 in 42ms (next.js: 7ms, application-code: 36ms)
+✓ Compiled in 762ms
+ GET /calculator 200 in 202ms (next.js: 104ms, application-code: 98ms)
+✓ Compiled in 140ms
+ GET /calculator 200 in 150ms (next.js: 71ms, application-code: 79ms)
+ GET /calculator 200 in 175ms (next.js: 5ms, application-code: 170ms)
+✓ Compiled in 83ms
+✓ Compiled in 100ms
+ GET /calculator 200 in 299ms (next.js: 149ms, application-code: 150ms)
+ GET /calculator 200 in 40ms (next.js: 4ms, application-code: 36ms)
+✓ Compiled in 87ms
+✓ Compiled in 70ms
+ GET /calculator 200 in 407ms (next.js: 124ms, application-code: 283ms)
+ GET /calculator 200 in 90ms (next.js: 7ms, application-code: 84ms)
+ GET /calculator 200 in 72ms (next.js: 5ms, application-code: 67ms)
+✓ Compiled in 51ms
+✓ Compiled in 107ms
+✓ Compiled in 95ms
+✓ Compiled in 59ms
+✓ Compiled in 57ms
+✓ Compiled in 46ms
+✓ Compiled in 81ms
+✓ Compiled in 437ms
+ GET /calculator 200 in 262ms (next.js: 105ms, application-code: 157ms)
+ GET /patients 200 in 339ms (next.js: 133ms, application-code: 206ms)
+ GET /calculator 200 in 196ms (next.js: 5ms, application-code: 191ms)
+ GET /calculator 200 in 203ms (next.js: 4ms, application-code: 199ms)
+ GET /calculator 200 in 200ms (next.js: 40ms, application-code: 159ms)
+ GET /calculator 200 in 208ms (next.js: 5ms, application-code: 203ms)
+ GET /calculator 200 in 212ms (next.js: 69ms, application-code: 143ms)
+ GET /calculator 200 in 257ms (next.js: 4ms, application-code: 254ms)
+ GET /calculator 200 in 230ms (next.js: 45ms, application-code: 185ms)
+ GET /calculator 200 in 233ms (next.js: 10ms, application-code: 223ms)
+ GET /calculator 200 in 232ms (next.js: 89ms, application-code: 143ms)
+ GET /calculator 200 in 231ms (next.js: 110ms, application-code: 121ms)
+ GET /calculator 200 in 162ms (next.js: 5ms, application-code: 157ms)
+ GET /calculator 200 in 180ms (next.js: 5ms, application-code: 175ms)
+ GET /calculator 200 in 172ms (next.js: 5ms, application-code: 167ms)
+ GET /calculator 200 in 180ms (next.js: 33ms, application-code: 147ms)
+ GET /calculator 200 in 124ms (next.js: 34ms, application-code: 91ms)
+ GET /calculator 200 in 125ms (next.js: 54ms, application-code: 71ms)
+✓ Compiled in 126ms
+ GET /calculator 200 in 197ms (next.js: 148ms, application-code: 49ms)
+ GET / 200 in 103ms (next.js: 57ms, application-code: 46ms)
+ GET /login 200 in 65ms (next.js: 31ms, application-code: 33ms)
+ GET /login 200 in 43ms (next.js: 20ms, application-code: 23ms)
